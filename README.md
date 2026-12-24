@@ -52,7 +52,7 @@ Changes to Airflow itself still went through Helm.
 
 ## Related change: PostgreSQL to AWS RDS
 
-On the same platform, we also moved PostgreSQL out of the Kubernetes cluster and onto AWS RDS. I was involved in the decision, and my lead wrote and ran the data migration scripts.
+On the same platform, we also moved PostgreSQL out of the Kubernetes cluster and onto AWS RDS. My lead and I were both involved in the decision, and I wrote the data migration scripts.
 
 On the Kubernetes side, we changed the Helm chart templates to use RDS instead of the in-cluster database. After that, the database no longer depended on a pod and its volume.
 
