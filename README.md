@@ -62,7 +62,9 @@ The approach was agreed with management, and I pitched in some of the ideas. I t
 
 ## Related change: PostgreSQL to AWS RDS
 
-Airflow uses PostgreSQL as its database. We also moved that database out of the Kubernetes cluster and onto AWS RDS. My lead and I were both involved in the decision, and I wrote the data migration scripts.
+Airflow uses PostgreSQL as its database. At first it ran inside the cluster, on a PVC backed by EBS. We had an outage when that storage filled up, and afterwards we added CloudWatch alarms for it.
+
+We later moved the database out of the Kubernetes cluster and onto AWS RDS. My lead and I were both involved in the decision, and I wrote the data migration scripts.
 
 On the Kubernetes side, we changed the Helm chart templates to use RDS instead of the in-cluster database. After that, the database no longer depended on a pod and its volume.
 
