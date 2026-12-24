@@ -1,0 +1,65 @@
+# Cutting Airflow DAG deployments from 30 minutes to 2
+
+How we stopped running a full Helm upgrade every time someone changed a DAG.
+
+*Company and internal names are left out. No company code is included.*
+
+## The setup
+
+I was one of two DevOps engineers on an internal GenAI platform running on AWS EKS, with 30+ microservices across Dev, QA, Pre-Prod and Prod.
+
+We ran Airflow ourselves on EKS. We had looked at AWS Managed Airflow (MWAA) and decided self-managed was more cost-efficient at our scale.
+
+Airflow ran a lot of tasks in parallel, so it had its own dedicated node group. We also raised the parallelism settings in the Helm chart so it could make better use of those nodes.
+
+## The problem
+
+DAGs were deployed with the Airflow Helm chart, from an Azure DevOps pipeline. So changing one Python file meant running the full Helm upgrade, which took about 30 minutes.
+
+Nothing broke during those upgrades. They were just far too slow for the size of the change.
+
+## The fix
+
+DAG files and the Airflow platform are different things. DAGs are code that changes often. The Airflow version, config and resources change rarely. We were deploying both the same way, so I split them.
+
+1. **Changed the folder structure.** DAGs moved into their own `dags` folder, separate from the Helm chart.
+2. **Deployed only that folder.** For DAG changes, the pipeline no longer ran the Helm upgrade.
+3. **Automated the copy.** A Bash script in the pipeline found the running Airflow pod and copied the folder into it with `kubectl cp`.
+
+Here is the idea in a few lines. This is a simplified example written for this post, not the original script:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# NAMESPACE, POD_LABEL and DAGS_PATH are set in the pipeline
+POD=$(kubectl get pods -n "$NAMESPACE" -l "$POD_LABEL" \
+  --field-selector=status.phase=Running \
+  -o jsonpath='{.items[0].metadata.name}')
+
+kubectl cp ./dags/. "$NAMESPACE/$POD:$DAGS_PATH"
+```
+
+Changes to Airflow itself still went through Helm.
+
+## The result
+
+| | Before | After |
+|---|---|---|
+| DAG deployment time | about 30 minutes | about 2 minutes |
+| What gets deployed | Full Helm upgrade | Only the `dags` folder |
+
+## What I'd do differently
+
+`kubectl cp` was the option we could use at the time, not the one I'd pick with a free choice. It depends on finding a running pod and copying straight into it, so the pod becomes part of the deployment process.
+
+We considered two alternatives:
+
+- **Git-sync:** several teams were involved, and we couldn't get the Git access approved.
+- **S3:** this wasn't approved at the time either.
+
+Today I'd push for S3. The pipeline would upload DAGs to a bucket and Airflow would sync from there. The bucket becomes the source of truth, and the pipeline never has to touch a pod.
+
+## What I took from it
+
+Before making a slow pipeline faster, check whether it needs to do all that work in the first place.
