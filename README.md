@@ -2,8 +2,6 @@
 
 How we stopped running a full Helm upgrade every time someone changed a DAG.
 
-*Company and internal names are left out. No company code is included.*
-
 ## The setup
 
 I was one of two DevOps engineers on an internal GenAI platform running on AWS EKS, with 30+ microservices across Dev, QA, Pre-Prod and Prod.
