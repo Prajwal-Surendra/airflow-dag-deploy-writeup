@@ -50,6 +50,16 @@ Changes to Airflow itself still went through Helm.
 | DAG deployment time | about 30 minutes | about 2 minutes |
 | What gets deployed | Full Helm upgrade | Only the `dags` folder |
 
+## Related change: stopping logs from filling the storage
+
+Airflow pods kept crashing because their logs filled up the storage. This affected all the Airflow pods, not only the ones running DAGs. Most of those logs were old and nobody needed them day to day.
+
+The approach was agreed with management, and I pitched in some of the ideas. I then built it:
+
+1. **Weekly archival.** A Bash script uploaded old logs to S3 once a week.
+2. **Cheaper storage over time.** S3 lifecycle policies moved the logs to Glacier after 30 days, to keep the cost down.
+3. **Early warning.** CloudWatch alarms on the PVC told us when storage was filling up, before it became an outage.
+
 ## Related change: PostgreSQL to AWS RDS
 
 On the same platform, we also moved PostgreSQL out of the Kubernetes cluster and onto AWS RDS. My lead and I were both involved in the decision, and I wrote the data migration scripts.
