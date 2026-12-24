@@ -57,12 +57,12 @@ Airflow pods kept crashing because their logs filled up the storage. This affect
 The approach was agreed with management, and I pitched in some of the ideas. I then built it:
 
 1. **Weekly archival.** A Bash script uploaded old logs to S3 once a week.
-2. **Cheaper storage over time.** S3 lifecycle policies moved the logs to Glacier after 30 days, to keep the cost down.
-3. **Early warning.** CloudWatch alarms on the PVC told us when storage was filling up, before it became an outage.
+2. **Cheaper storage over time.** S3 lifecycle policies moved older logs to Glacier automatically, to keep the cost down.
+3. **Early warning.** CloudWatch alarms on the PVC shared by these pods told us when storage was filling up, before it became an outage.
 
 ## Related change: PostgreSQL to AWS RDS
 
-On the same platform, we also moved PostgreSQL out of the Kubernetes cluster and onto AWS RDS. My lead and I were both involved in the decision, and I wrote the data migration scripts.
+Airflow uses PostgreSQL as its database. We also moved that database out of the Kubernetes cluster and onto AWS RDS. My lead and I were both involved in the decision, and I wrote the data migration scripts.
 
 On the Kubernetes side, we changed the Helm chart templates to use RDS instead of the in-cluster database. After that, the database no longer depended on a pod and its volume.
 
