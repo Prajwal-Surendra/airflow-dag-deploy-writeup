@@ -52,6 +52,12 @@ Changes to Airflow itself still went through Helm.
 | DAG deployment time | about 30 minutes | about 2 minutes |
 | What gets deployed | Full Helm upgrade | Only the `dags` folder |
 
+## Related change: PostgreSQL to AWS RDS
+
+On the same platform, we also moved PostgreSQL out of the Kubernetes cluster and onto AWS RDS. I was involved in the decision, and my lead wrote and ran the data migration scripts.
+
+On the Kubernetes side, we changed the Helm chart templates to use RDS instead of the in-cluster database. After that, the database no longer depended on a pod and its volume.
+
 ## What I'd do differently
 
 `kubectl cp` was the option we could use at the time, not the one I'd pick with a free choice. EFS kept the files safe, but the pipeline still needed a healthy running pod just to write to it.
